@@ -11,9 +11,11 @@ import '../../core/formatters/currency_formatter.dart';
 import '../../core/formatters/date_formatter.dart';
 import '../../data/repositories/app_models.dart';
 import '../../shared/components/add_transaction_sheet.dart';
+import '../../shared/components/csv_export_sheet.dart';
 import '../../shared/helpers/category_icon_mapper.dart';
 import '../../shared/widgets/app_confirm_dialog.dart';
 import '../../shared/widgets/app_form_actions.dart';
+import '../../shared/widgets/app_icon_action_button.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/top_toast.dart';
 import '../planning/planning_forms.dart';
@@ -79,9 +81,20 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Transaksi',
-                        style: Theme.of(context).textTheme.displayMedium,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Transaksi',
+                              style: Theme.of(context).textTheme.displayMedium,
+                            ),
+                          ),
+                          AppIconActionButton(
+                            icon: Icons.file_download_outlined,
+                            label: 'Ekspor CSV',
+                            onPressed: _openCsvExport,
+                          ),
+                        ],
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Text(
@@ -138,6 +151,26 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       },
       loading: () => const Center(child: Text('Memuat transaksi')),
       error: (_, _) => const Center(child: Text('Transaksi belum bisa dimuat')),
+    );
+  }
+
+  void _openCsvExport() {
+    final initialPeriod = switch (_selectedPeriodIndex) {
+      1 => CsvExportPeriod.thisWeek,
+      2 => CsvExportPeriod.today,
+      _ => CsvExportPeriod.thisMonth,
+    };
+    final initialType = switch (_selectedFilterIndex) {
+      1 => TransactionType.income,
+      2 => TransactionType.expense,
+      3 => TransactionType.transfer,
+      _ => null,
+    };
+    showCsvExportSheet(
+      context,
+      initialPeriod: initialPeriod,
+      initialType: initialType,
+      initialQuery: _query,
     );
   }
 

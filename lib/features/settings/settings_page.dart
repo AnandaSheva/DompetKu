@@ -14,6 +14,7 @@ import '../../app/theme/app_spacing.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/enums/category_type.dart';
 import '../../data/local/database/app_database.dart';
+import '../../shared/components/csv_export_sheet.dart';
 import '../../shared/helpers/category_icon_mapper.dart';
 import '../../shared/widgets/app_brand_mark.dart';
 import '../../shared/widgets/app_confirm_dialog.dart';
@@ -488,7 +489,7 @@ class SettingsPage extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) => SafeArea(
+      builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.screen),
           child: Column(
@@ -508,9 +509,10 @@ class SettingsPage extends ConsumerWidget {
                 subtitle:
                     'Simpan salinan data agar bisa dipulihkan saat ganti HP.',
                 onTap: () => _runBackupAction(
-                  context,
+                  sheetContext,
                   () => ref.read(backupRepositoryProvider).exportJson(),
                   'Data berhasil dicadangkan.',
+                  errorMessage: 'Data belum bisa dicadangkan. Coba lagi.',
                 ),
               ),
               _SheetOption(
@@ -518,18 +520,17 @@ class SettingsPage extends ConsumerWidget {
                 title: 'Pulihkan dari Cadangan',
                 subtitle:
                     'Impor file cadangan ${AppConstants.appName} dari perangkat lama.',
-                onTap: () => _startImport(context, ref),
+                onTap: () => _startImport(sheetContext, ref),
               ),
               _SheetOption(
                 icon: Icons.table_chart_rounded,
                 title: 'Ekspor Laporan CSV',
                 subtitle:
-                    'Simpan daftar transaksi untuk dibuka di spreadsheet.',
-                onTap: () => _runBackupAction(
-                  context,
-                  () => ref.read(backupRepositoryProvider).exportCsv(),
-                  'Laporan berhasil diekspor.',
-                ),
+                    'Pilih periode, jenis, atau dompet untuk dibuka di spreadsheet.',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  showCsvExportSheet(context);
+                },
               ),
             ],
           ),
@@ -541,8 +542,9 @@ class SettingsPage extends ConsumerWidget {
   Future<void> _runBackupAction(
     BuildContext context,
     Future<void> Function() action,
-    String successMessage,
-  ) async {
+    String successMessage, {
+    String errorMessage = 'Aksi belum bisa diselesaikan. Coba lagi.',
+  }) async {
     try {
       await action();
       if (!context.mounted) return;
@@ -550,11 +552,7 @@ class SettingsPage extends ConsumerWidget {
       TopToast.show(context, successMessage, type: TopToastType.success);
     } catch (_) {
       if (!context.mounted) return;
-      TopToast.show(
-        context,
-        'File cadangan tidak valid.',
-        type: TopToastType.warning,
-      );
+      TopToast.show(context, errorMessage, type: TopToastType.warning);
     }
   }
 

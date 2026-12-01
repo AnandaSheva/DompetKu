@@ -1,19 +1,23 @@
 import 'dart:convert';
 
-import 'package:csv/csv.dart';
 import 'package:drift/drift.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/helpers/transaction_csv_exporter.dart';
 import '../local/database/app_database.dart';
 import '../store/finance_store.dart';
 import '../local/seed/default_seed_data.dart';
 
+typedef ShareFileAction = Future<void> Function(ShareParams params);
+
 class BackupRepository {
-  const BackupRepository(this._database);
+  const BackupRepository(this._database, {ShareFileAction? share})
+    : _share = share;
 
   final FinanceStore _database;
+  final ShareFileAction? _share;
 
   Future<String> exportJson() async {
     final payload = await _backupPayload();
@@ -24,9 +28,10 @@ class BackupRepository {
       content: const JsonEncoder.withIndent('  ').convert(payload),
       mimeType: 'application/json',
     );
-    await SharePlus.instance.share(
+    await _shareFile(
       ShareParams(
         files: [file],
+        fileNameOverrides: [name],
         text:
             'Cadangan ${AppConstants.appName}. Simpan file ini di tempat yang aman.',
       ),
@@ -34,50 +39,61 @@ class BackupRepository {
     return name;
   }
 
-  Future<String> exportCsv() async {
+  Future<TransactionCsvResult> buildTransactionsCsv({
+    TransactionCsvFilter? filter,
+    bool includeBom = true,
+    DateTime? now,
+  }) async {
     final transactions = await _database.transactionsDao.getAll();
     final categories = await _database.categoriesDao.getAll();
     final wallets = await _database.walletsDao.getAll();
-    final categoriesById = {
-      for (final category in categories) category.id: category,
-    };
-    final walletsById = {for (final wallet in wallets) wallet.id: wallet};
 
-    final rows = [
-      [
-        'id',
-        'type',
-        'amount',
-        'category',
-        'wallet',
-        'transfer_wallet',
-        'date',
-        'note',
-      ],
-      for (final transaction in transactions)
-        [
-          transaction.id,
-          transaction.type,
-          transaction.amount,
-          categoriesById[transaction.categoryId]?.name ?? '',
-          walletsById[transaction.walletId]?.name ?? '',
-          walletsById[transaction.transferWalletId]?.name ?? '',
-          transaction.date.toIso8601String(),
-          transaction.note ?? '',
-        ],
-    ];
+    return TransactionCsvExporter.build(
+      transactions: transactions,
+      categories: categories,
+      wallets: wallets,
+      filter: filter,
+      includeBom: includeBom,
+      now: now,
+    );
+  }
 
-    final name =
-        '${AppConstants.fileSlug}-transaksi-${DateTime.now().millisecondsSinceEpoch}.csv';
+  Future<TransactionCsvResult> exportTransactionsCsv({
+    TransactionCsvFilter? filter,
+    bool includeBom = true,
+    DateTime? now,
+  }) async {
+    final result = await buildTransactionsCsv(
+      filter: filter,
+      includeBom: includeBom,
+      now: now,
+    );
     final file = _xFile(
-      name: name,
-      content: csv.encode(rows),
-      mimeType: 'text/csv',
+      name: result.fileName,
+      content: result.content,
+      mimeType: 'text/csv; charset=utf-8',
     );
-    await SharePlus.instance.share(
-      ShareParams(files: [file], text: 'CSV transaksi ${AppConstants.appName}'),
+    await _shareFile(
+      ShareParams(
+        files: [file],
+        fileNameOverrides: [result.fileName],
+        text: 'CSV transaksi ${AppConstants.appName}',
+      ),
     );
-    return name;
+    return result;
+  }
+
+  Future<String> exportCsv({TransactionCsvFilter? filter}) async {
+    final result = await exportTransactionsCsv(filter: filter);
+    return result.fileName;
+  }
+
+  Future<void> _shareFile(ShareParams params) {
+    final share = _share;
+    if (share != null) {
+      return share(params);
+    }
+    return SharePlus.instance.share(params);
   }
 
   Future<void> importJson() async {
