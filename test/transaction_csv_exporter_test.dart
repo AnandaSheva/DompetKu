@@ -200,8 +200,12 @@ void main() {
     final file = params.files!.single;
     expect(file.mimeType, 'text/csv; charset=utf-8');
     final bytes = await file.readAsBytes();
-    // UTF-8 BOM bytes: EF BB BF
+    // UTF-8 BOM bytes: EF BB BF (Dart's utf8.decode strips leading BOM).
     expect(bytes.take(3).toList(), [0xEF, 0xBB, 0xBF]);
-    expect(utf8.decode(bytes), result.content);
+    expect(bytes, utf8.encode(result.content));
+    expect(
+      utf8.decode(bytes),
+      result.content.substring(TransactionCsvExporter.utf8Bom.length),
+    );
   });
 }

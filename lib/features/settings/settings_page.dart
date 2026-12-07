@@ -488,9 +488,11 @@ class SettingsPage extends ConsumerWidget {
   void _showBackupSheet(BuildContext context, WidgetRef ref) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.screen),
           child: Column(
             mainAxisSize: MainAxisSize.min,

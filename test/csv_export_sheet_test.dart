@@ -114,6 +114,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Filter by Pengeluaran on TransactionsPage first
+      await tester.ensureVisible(find.text('Pengeluaran'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Pengeluaran'));
       await tester.pumpAndSettle();
 
@@ -125,11 +127,15 @@ void main() {
       expect(find.text('1 transaksi siap diekspor'), findsOneWidget);
 
       // Switching to Transfer should show 0 and disable export button
+      await tester.ensureVisible(find.text('Transfer').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Transfer').last);
       await tester.pumpAndSettle();
       expect(find.text('Tidak ada transaksi sesuai filter ini'), findsOneWidget);
 
       // Switch back to Semua -> 2 transaksi siap diekspor
+      await tester.ensureVisible(find.text('Semua').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Semua').last);
       await tester.pumpAndSettle();
       expect(find.text('2 transaksi siap diekspor'), findsOneWidget);
@@ -143,6 +149,8 @@ void main() {
         find.text('2 transaksi berhasil diekspor ke CSV.'),
         findsOneWidget,
       );
+      TopToast.dismiss();
+      await tester.pump();
       expect(tester.takeException(), isNull);
     },
   );
@@ -205,6 +213,7 @@ void main() {
                   pinEnabled: false,
                   biometricEnabled: false,
                   autoLockMinutes: 1,
+                  pinLength: 6,
                 ),
               ),
               packageInfoProvider.overrideWith(
@@ -235,6 +244,8 @@ void main() {
           200,
           scrollable: find.byType(Scrollable).first,
         );
+        await tester.ensureVisible(find.text('Data & Cadangan'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Data & Cadangan'));
         await tester.pumpAndSettle();
 
@@ -252,6 +263,8 @@ void main() {
           find.text('1 transaksi berhasil diekspor ke CSV.'),
           findsOneWidget,
         );
+        TopToast.dismiss();
+        await tester.pump();
         expect(tester.takeException(), isNull);
       },
     );

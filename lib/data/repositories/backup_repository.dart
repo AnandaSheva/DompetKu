@@ -13,11 +13,10 @@ import '../local/seed/default_seed_data.dart';
 typedef ShareFileAction = Future<void> Function(ShareParams params);
 
 class BackupRepository {
-  const BackupRepository(this._database, {ShareFileAction? share})
-    : _share = share;
+  const BackupRepository(this._database, {this.share});
 
   final FinanceStore _database;
-  final ShareFileAction? _share;
+  final ShareFileAction? share;
 
   Future<String> exportJson() async {
     final payload = await _backupPayload();
@@ -89,9 +88,9 @@ class BackupRepository {
   }
 
   Future<void> _shareFile(ShareParams params) {
-    final share = _share;
-    if (share != null) {
-      return share(params);
+    final handler = share;
+    if (handler != null) {
+      return handler(params);
     }
     return SharePlus.instance.share(params);
   }
