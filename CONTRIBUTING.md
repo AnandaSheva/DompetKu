@@ -2,11 +2,13 @@
 
 Thanks for your interest in improving DompetKu.
 
-DompetKu is a connected personal finance app for Android and web. Contributions should keep shared account data and financial rules consistent across platforms while preserving a simple, lightweight experience and account privacy.
+DompetKu is a connected personal finance web app (PWA). Contributions should preserve clean account data isolation, consistent financial rules, a lightweight mobile/desktop web experience, and user privacy.
 
-Android and web share Firebase Authentication and Firestore account storage. Configure Android build values locally and verify native Google sign-in and reminders on a device; see [the integration guide](docs/firebase-web.md).
+See [the Firebase web guide](docs/firebase-web.md) for local setup and emulator testing.
 
 ## Local Setup
+
+Copy `.env.example` to `.env.local` and set `FIREBASE_WEB_API_KEY`, then run:
 
 ```bash
 flutter pub get
@@ -14,10 +16,10 @@ flutter analyze
 flutter test
 ```
 
-To build a release APK locally:
+To build the production web bundle locally:
 
 ```bash
-flutter build apk --release --split-per-abi --dart-define-from-file=.env.local
+flutter build web --release --no-web-resources-cdn --dart-define-from-file=.env.local
 ```
 
 ## Branch Naming
@@ -25,7 +27,7 @@ flutter build apk --release --split-per-abi --dart-define-from-file=.env.local
 Use short, descriptive names:
 
 ```txt
-feat/update-checker
+feat/budget-filter
 fix/wallet-balance
 docs/readme-polish
 refactor/settings-sheet
@@ -39,25 +41,24 @@ Use clear commit messages:
 feat: add budget reset flow
 fix: prevent transfer to same wallet
 docs: update release checklist
-test: cover version comparison
+test: cover bill reminder timing
 ```
 
 ## Development Principles
 
-- Keep Android and web aligned around Google sign-in and the same UID-scoped Firestore datasets.
+- Keep authentication and data aligned around Google sign-in and UID-scoped Firestore datasets.
 - Avoid unnecessary dependencies.
 - Use existing Firebase services for authentication and synchronization; do not add custom backend services, ads, analytics, or tracking.
-- Treat Android and web as equal product platforms.
-- Preserve existing device data and require a saved backup and explicit migration to the selected account.
-- Verify account isolation, interrupted connections, pending writes, and cross-client synchronization with Firebase emulators; never use production financial data for tests.
+- Preserve existing legacy browser data and require a saved backup and explicit migration to the selected account.
+- Verify account isolation, interrupted connections, pending writes, and synchronization with Firebase emulators; never use production financial data for tests.
 - Keep Bahasa Indonesia for app UI.
 - Keep public documentation clear and direct.
-- Do not commit secrets, keystores, local config, backups, or exported financial data.
+- Do not commit secrets, local config, backups, or exported financial data.
 
 ## UI and UX
 
 - Follow the existing design system.
-- Keep controls readable and comfortable to tap.
+- Keep controls readable and comfortable to tap/click on mobile and desktop browsers.
 - Avoid heavy blur, excessive shadows, and expensive animations.
 - Use simple, beginner-friendly wording in the app.
 
@@ -67,7 +68,7 @@ AI-assisted pull requests are welcome when they are reviewed, scoped, and tested
 
 - Do not submit unreviewed AI output.
 - Mention AI assistance in the pull request if it materially affected the change.
-- Do not use AI output to add secrets, tracking, unnecessary permissions, or undocumented behavior.
+- Do not use AI output to add secrets, tracking, or undocumented behavior.
 - Follow [AGENTS.md](AGENTS.md) and [docs/ai-assisted-development.md](docs/ai-assisted-development.md).
 - Run the required checks before opening a pull request.
 
@@ -80,4 +81,4 @@ flutter analyze
 flutter test
 ```
 
-Update documentation when behavior, permissions, release process, or security assumptions change.
+Update documentation when behavior, deployment process, or security assumptions change.

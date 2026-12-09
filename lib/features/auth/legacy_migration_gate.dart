@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,7 +11,6 @@ import '../../data/local/database/app_database.dart';
 import '../../data/auth/browser_session.dart';
 import '../../data/repositories/backup_repository.dart';
 import '../../shared/widgets/loading_state.dart';
-import '../../shared/widgets/app_confirm_dialog.dart';
 import 'cloud_account_panel.dart';
 
 class LegacyMigrationGate extends ConsumerStatefulWidget {
@@ -31,7 +29,6 @@ class _LegacyMigrationGateState extends ConsumerState<LegacyMigrationGate> {
   bool _busy = false;
   bool _exported = false;
   bool _confirmedBackup = false;
-  bool _accountUsed = false;
   String? _message;
 
   @override
@@ -48,12 +45,10 @@ class _LegacyMigrationGateState extends ConsumerState<LegacyMigrationGate> {
     try {
       final account = ref.read(currentAccountProvider)!;
       final alreadyMigrated = ref.read(cloudStoreProvider)!.legacyMigrated;
-      if (kIsWeb && alreadyMigrated) return;
-      if (!kIsWeb && legacyDeviceMigrationComplete(account.uid)) return;
+      if (alreadyMigrated) return;
       if (legacyOwner != null && legacyOwner != account.uid) return;
       final settings = await ref.read(settingsRepositoryProvider).getSettings();
-      _accountUsed = settings?.onboardingCompleted == true || alreadyMigrated;
-      if (kIsWeb && _accountUsed) return;
+      if (settings?.onboardingCompleted == true) return;
       final legacy = _legacy = AppDatabase.defaults();
       final wallets = await legacy.walletsDao.getAll();
       final categories = await legacy.categoriesDao.getAll();
@@ -104,18 +99,6 @@ class _LegacyMigrationGateState extends ConsumerState<LegacyMigrationGate> {
   }
 
   Future<void> _migrate() async {
-    if (_accountUsed) {
-      final confirmed = await showAppConfirmDialog(
-        context: context,
-        title: 'Ganti data akun dengan data perangkat?',
-        message:
-            'Akun ${ref.read(currentAccountProvider)?.email ?? 'ini'} sudah memiliki data. '
-            'Pemindahan ini mengganti data akun di semua perangkat. Cadangkan data akun terbaru melalui Pengaturan sebelum melanjutkan.',
-        confirmLabel: 'Ganti data akun',
-        danger: true,
-      );
-      if (!confirmed || !mounted) return;
-    }
     final store = ref.read(cloudStoreProvider)!;
     final repository = ref.read(backupRepositoryProvider);
     final payload = Map<String, dynamic>.from(_preview!.payload)
@@ -128,21 +111,7 @@ class _LegacyMigrationGateState extends ConsumerState<LegacyMigrationGate> {
     try {
       rememberLegacyOwner(ref.read(currentAccountProvider)!.uid);
       await flushSessionStorage();
-      if (!kIsWeb && store.legacyMigrated) {
-        // An account can have migrated an older browser already. Preserve its
-        // immutable fingerprint and use the explicitly confirmed restore flow.
-        await repository.restoreImport(_preview!);
-      } else {
-        await store.migrate(
-          key,
-          () => repository.restoreImport(_preview!),
-          replaceExisting: _accountUsed,
-        );
-      }
-      if (!kIsWeb) {
-        rememberLegacyDeviceMigration(ref.read(currentAccountProvider)!.uid);
-        await flushSessionStorage();
-      }
+      await store.migrate(key, () => repository.restoreImport(_preview!));
       if (mounted) setState(() => _skipped = true);
     } catch (_) {
       if (mounted) {
@@ -178,9 +147,7 @@ class _LegacyMigrationGateState extends ConsumerState<LegacyMigrationGate> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    kIsWeb
-                        ? 'Pindahkan data browser?'
-                        : 'Pindahkan data perangkat?',
+                    'Pindahkan data browser?',
                     style: theme.textTheme.headlineMedium,
                   ),
                   const SizedBox(height: AppSpacing.lg),
@@ -196,9 +163,7 @@ class _LegacyMigrationGateState extends ConsumerState<LegacyMigrationGate> {
                     const SizedBox(height: AppSpacing.xl),
                     OutlinedButton(
                       onPressed: _busy ? null : _export,
-                      child: Text(
-                        kIsWeb ? 'Unduh cadangan JSON' : 'Simpan cadangan JSON',
-                      ),
+                      child: const Text('Unduh cadangan JSON'),
                     ),
                     if (_exported)
                       CheckboxListTile(

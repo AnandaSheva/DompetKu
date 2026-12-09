@@ -85,7 +85,7 @@ void main() {
   });
 
   test(
-    'Android and absent auth never activate notification clients or data streams',
+    'non-web and absent auth never activate notification clients or data streams',
     () async {
       for (final (isWeb, account) in [
         (false, const AppAccount(uid: 'alice')),

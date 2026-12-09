@@ -1,7 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
 # Render the repository's path-only SVG sources using Windows' vector renderer.
-# Run this script, then `dart run flutter_launcher_icons` for Android launchers.
 Add-Type -AssemblyName PresentationCore, WindowsBase
 $brandRoot = Split-Path -Parent $PSScriptRoot
 

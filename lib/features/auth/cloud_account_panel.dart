@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers/auth_providers.dart';
@@ -51,9 +50,7 @@ class CloudAccountPanel extends ConsumerWidget {
             ),
           ),
           Text(
-            !kIsWeb
-                ? 'Sesi dan cache akun disimpan di perangkat ini.'
-                : trustedDevice
+            trustedDevice
                 ? 'Cache aktif di perangkat pribadi ini.'
                 : 'Cache sementara. Cadangkan perubahan yang belum tersinkron sebelum menutup tab.',
             style: theme.textTheme.bodySmall,
@@ -92,7 +89,6 @@ class CloudAccountPanel extends ConsumerWidget {
       await store?.waitForSync();
       controller.setClosing(true);
       await endWebSession(auth, store);
-      if (!kIsWeb) controller.setClosing(false);
     } catch (_) {
       controller.setClosing(false);
       if (!context.mounted) return;
@@ -119,7 +115,6 @@ class CloudAccountPanel extends ConsumerWidget {
         if (!saved || !context.mounted) return;
         controller.setClosing(true);
         await endWebSession(auth, store, discardPending: true);
-        if (!kIsWeb) controller.setClosing(false);
       } catch (_) {
         controller.setClosing(false);
         if (context.mounted) {
@@ -165,10 +160,8 @@ class CloudStartupError extends ConsumerWidget {
                   onPressed: () {
                     if (ref.read(cloudStoreProvider) == null) {
                       ref.invalidate(databaseProvider);
-                    } else if (kIsWeb) {
-                      reloadBrowser();
                     } else {
-                      ref.invalidate(authStateProvider);
+                      reloadBrowser();
                     }
                   },
                   child: const Text('Muat ulang'),

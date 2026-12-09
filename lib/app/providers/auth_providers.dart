@@ -6,12 +6,10 @@ import '../../data/store/cloud_finance_store.dart';
 
 final webPlatformProvider = Provider<bool>((ref) => kIsWeb);
 final accountPlatformProvider = Provider<bool>(
-  (ref) =>
-      ref.watch(webPlatformProvider) ||
-      defaultTargetPlatform == TargetPlatform.android,
+  (ref) => ref.watch(webPlatformProvider),
 );
 final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => FirebaseAuthRepository(isWeb: ref.watch(webPlatformProvider)),
+  (ref) => FirebaseAuthRepository(),
 );
 final authStateProvider = StreamProvider<AppAccount?>(
   (ref) => ref.watch(authRepositoryProvider).authStateChanges(),

@@ -19,9 +19,8 @@ Add screenshots for UI changes. Remove personal financial data first.
 
 ## Checklist
 
-- [ ] No secrets, keystores, backups, or local config committed
-- [ ] No unnecessary Android permissions added
+- [ ] No secrets, backups, or local config committed
 - [ ] No unnecessary dependencies added
 - [ ] Documentation updated if behavior, security, release, or setup changed
-- [ ] Android and web use consistent financial rules and account data contracts
+- [ ] Responsive mobile and desktop web layouts checked
 - [ ] Planned integrations are distinguished from verified app behavior

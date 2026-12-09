@@ -10,9 +10,9 @@ AI-generated changes must:
 
 - Stay within the requested scope
 - Avoid secrets and local credentials
-- Keep Android and web aligned around Google sign-in, UID-scoped Firestore data, and shared financial rules
-- Use existing Firebase services; avoid tracking, ads, custom backend services, and unnecessary permissions
-- Preserve existing device data during explicit, backed-up account migration
+- Keep web/PWA behavior aligned around Google sign-in, UID-scoped Firestore data, and consistent financial rules
+- Use existing Firebase services; avoid tracking, ads, and custom backend services
+- Preserve existing legacy browser data during explicit, backed-up account migration
 - Keep privacy and security claims accurate
 - Pass `flutter analyze`
 - Pass `flutter test`
@@ -34,22 +34,19 @@ AI assistance can help with:
 
 The following changes need careful human review:
 
-- Database migrations
+- Database schemas and migrations
 - Firebase configuration, authentication, account isolation, and synchronization
-- Pending writes, account changes, and cross-device restore behavior
-- Release signing configuration
-- App lock and PIN flows
-- Biometric behavior
-- Android permission changes
+- Firestore Security Rules
+- Pending writes, account changes, and restore behavior
 - Backup and import logic
-- Update and APK download logic
+- Web headers (`vercel.json`) and service workers
 - Security-sensitive documentation
 
 ## Documentation Rules
 
 AI must not fabricate features in documentation. Documentation should describe behavior that exists in the app or is clearly marked as planned.
 
-AI must not claim that DompetKu is more secure than it is. App lock is local protection, not full database encryption. Backup files contain financial data and should be stored safely.
+AI must not claim that DompetKu is more secure than it is. Browser cache is not full database encryption. Backup files contain financial data and should be stored safely.
 
 ## Repository Instructions
 

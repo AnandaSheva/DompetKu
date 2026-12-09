@@ -12,9 +12,7 @@ import '../../data/repositories/budget_repository.dart';
 import '../../data/repositories/category_repository.dart';
 import '../../data/repositories/dashboard_repository.dart';
 import '../../data/repositories/settings_repository.dart';
-import '../../data/repositories/security_repository.dart';
 import '../../data/repositories/transaction_repository.dart';
-import '../../data/repositories/update_repository.dart';
 import '../../data/repositories/wallet_repository.dart';
 
 final databaseProvider = Provider<FinanceStore>((ref) {
@@ -114,17 +112,3 @@ final analyticsSummaryProvider = StreamProvider<AnalyticsSummary>((ref) {
 final backupRepositoryProvider = Provider<BackupRepository>((ref) {
   return BackupRepository(ref.watch(databaseProvider));
 }, dependencies: [databaseProvider]);
-
-final securityRepositoryProvider = Provider<SecurityRepository>((ref) {
-  return SecurityRepository();
-});
-
-final securitySettingsProvider = FutureProvider<SecuritySettings>((ref) {
-  return ref.watch(securityRepositoryProvider).loadSettings();
-});
-
-final updateRepositoryProvider = Provider<UpdateRepository>((ref) {
-  final repository = UpdateRepository();
-  ref.onDispose(repository.close);
-  return repository;
-});

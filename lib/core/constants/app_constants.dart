@@ -1,7 +1,7 @@
 abstract final class AppConstants {
   static const appName = 'DompetKu';
 
-  // Tokens without spaces for APK names, HTTP headers, and exported files.
+  // Tokens without spaces for HTTP headers and exported files.
   static const appToken = 'DompetSheva';
   static const fileSlug = 'dompet-sheva';
 }

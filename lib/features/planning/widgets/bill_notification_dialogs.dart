@@ -15,11 +15,8 @@ Future<void> showBillNotificationRecommendation(
   context: context,
   builder: (dialogContext) => AlertDialog(
     title: const Text('Aktifkan pengingat?'),
-    content: Text(
-      ref.read(webPlatformProvider)
-          ? 'Pengingat H-1 dan hari H berjalan saat DompetKu dibuka. Opsional, bisa diubah di Pengaturan.'
-          : 'Pengingat H-1 dan hari H dijadwalkan sekitar pukul 09.00, termasuk saat aplikasi ditutup. '
-                'Buka DompetKu untuk memperbarui jadwal dari akun. Opsional, bisa diubah di Pengaturan.',
+    content: const Text(
+      'Pengingat H-1 dan hari H berjalan saat DompetKu dibuka. Opsional, bisa diubah di Pengaturan.',
     ),
     actionsPadding: const EdgeInsets.fromLTRB(
       AppSpacing.xl,

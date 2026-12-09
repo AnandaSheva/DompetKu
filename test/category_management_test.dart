@@ -9,7 +9,6 @@ import 'package:dompet_sheva/app/providers/app_providers.dart';
 import 'package:dompet_sheva/app/theme/app_theme.dart';
 import 'package:dompet_sheva/data/local/database/app_database.dart';
 import 'package:dompet_sheva/data/repositories/category_repository.dart';
-import 'package:dompet_sheva/data/repositories/security_repository.dart';
 import 'package:dompet_sheva/data/store/finance_store.dart';
 import 'package:dompet_sheva/features/settings/settings_page.dart';
 import 'package:dompet_sheva/shared/widgets/top_toast.dart';
@@ -100,14 +99,6 @@ Future<void> _openDeleteConfirmation(
       overrides: [
         categoryRepositoryProvider.overrideWithValue(repository),
         appSettingsProvider.overrideWith((ref) => Stream.value(null)),
-        securitySettingsProvider.overrideWith(
-          (ref) async => const SecuritySettings(
-            pinEnabled: false,
-            biometricEnabled: false,
-            autoLockMinutes: 1,
-            pinLength: 6,
-          ),
-        ),
         packageInfoProvider.overrideWith(
           (ref) async => PackageInfo(
             appName: 'DompetKu',

@@ -1,27 +1,20 @@
 # Roadmap
 
-DompetKu is developed as a connected personal finance app for Android and web. Both platforms must share account data, financial rules, and core features through Google sign-in and Firebase Firestore.
-
-Android and web now use the shared Firebase account path in source, including native Google sign-in, explicit legacy-data migration, and Android bill alarms. Device verification and publication remain separate release steps.
+DompetKu is developed exclusively as a connected personal finance web app (PWA) using Google sign-in and Firebase Firestore.
 
 ## Near Term
 
-- Verify native Google sign-in on debug and release-signed Android builds
-- Verify Android/web synchronization and safe migration of existing device data
-- Verify notification permission, app closure, reboot, account switching, and battery-saving behavior on Android
-- Align account, synchronization, retry, and error states across Android and web
-- Verify Android/web synchronization, account isolation, concurrent edits, pending writes, logout, and restore using Firebase emulators and test accounts
-- UI polish and accessibility fixes
-- More repository and regression tests
-- Better release notes and APK verification flow
+- Web & PWA UX polish across mobile and desktop browsers
+- Synchronization, account isolation, concurrent edits, pending writes, logout, and restore regression coverage with Firebase emulators
+- More repository and widget tests
 - Export and backup UX improvements
+- Better reports and filtering
 
 ## Later
 
 - Backup encryption
-- Optional database encryption
-- More flexible reports
+- More flexible reports and currency options
 - More complete import validation
-- Possible Play Store distribution
+- Summary pagination for large accounts
 
-Google sign-in and synchronized account data are core product requirements on both platforms. Keep Firebase usage within the Spark plan without automatically enabling billing. Ads, analytics, tracking, and custom backend services are outside the product scope.
+Google sign-in and synchronized account data are core product requirements. Keep Firebase usage within the Spark plan without automatically enabling billing. Ads, analytics, tracking, and custom backend services are outside the product scope.

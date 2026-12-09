@@ -147,7 +147,7 @@ void main() {
     },
   );
 
-  testWidgets('Android and signed-out sessions never show the recommendation', (
+  testWidgets('non-web and signed-out sessions never show the recommendation', (
     tester,
   ) async {
     for (final (isWeb, account) in [

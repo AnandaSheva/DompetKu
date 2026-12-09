@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -25,7 +23,6 @@ import '../../shared/widgets/top_toast.dart';
 import '../wallets/wallets_page.dart';
 import '../planning/planning_page.dart';
 import '../planning/widgets/bill_notification_settings_card.dart';
-import 'widgets/app_update_sheet.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -35,9 +32,6 @@ class SettingsPage extends ConsumerWidget {
     final settings = ref
         .watch(appSettingsProvider)
         .maybeWhen(data: (value) => value, orElse: () => null);
-    final security = ref
-        .watch(securitySettingsProvider)
-        .maybeWhen(data: (value) => value, orElse: () => null);
     final packageInfo = ref.watch(packageInfoProvider);
     final versionLabel = packageInfo.when(
       data: (info) => 'Versi ${info.version}',
@@ -45,9 +39,7 @@ class SettingsPage extends ConsumerWidget {
       error: (_, _) => 'Versi aplikasi belum bisa dimuat',
     );
     final aboutSubtitle = packageInfo.when(
-      data: (info) => kIsWeb
-          ? 'Versi ${info.version}, terhubung ke akun Google'
-          : 'Versi ${info.version}, online tanpa akun',
+      data: (info) => 'Versi ${info.version}, terhubung ke akun Google',
       loading: () => 'Memuat versi...',
       error: (_, _) => 'Versi aplikasi belum bisa dimuat',
     );
@@ -121,25 +113,9 @@ class SettingsPage extends ConsumerWidget {
             ),
           ),
           _SettingsTile(
-            icon: Icons.lock_rounded,
-            title: 'Keamanan',
-            subtitle: kIsWeb
-                ? 'Kunci aplikasi tersedia di Android'
-                : security?.pinEnabled ?? false
-                ? 'PIN aktif, ${_autoLockLabel(security!.autoLockMinutes)}'
-                : 'Buat PIN untuk mengunci aplikasi',
-            onTap: kIsWeb
-                ? () => TopToast.show(
-                    context,
-                    'Kunci aplikasi tersedia di Android.',
-                    type: TopToastType.warning,
-                  )
-                : () => _showSecuritySheet(context),
-          ),
-          _SettingsTile(
             icon: Icons.backup_rounded,
             title: 'Data & Cadangan',
-            subtitle: 'Pindahkan data ke HP baru atau simpan laporan',
+            subtitle: 'Cadangkan data akun atau ekspor laporan CSV',
             onTap: () => _showBackupSheet(context, ref),
           ),
           _SettingsTile(
@@ -182,13 +158,6 @@ class SettingsPage extends ConsumerWidget {
             //     url: 'https://github.com/AnandaSheva/DompetKu',
             //     actionLabel: 'Buka GitHub',
             //   ),
-          ),
-          _SettingsTile(
-            icon: Icons.system_update_alt_rounded,
-            title: 'Pembaruan Aplikasi',
-            subtitle:
-                'Periksa dan unduh versi terbaru ${AppConstants.appName}.',
-            onTap: () => _showUpdateSheet(context),
           ),
           _SettingsTile(
             icon: Icons.info_rounded,
@@ -302,189 +271,6 @@ class SettingsPage extends ConsumerWidget {
     if (context.mounted) Navigator.pop(context);
   }
 
-  void _showSecuritySheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => Consumer(
-        builder: (context, ref, _) {
-          final security = ref.watch(securitySettingsProvider);
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.screen),
-              child: security.when(
-                data: (settings) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const _SheetHeader(
-                      title: 'Keamanan',
-                      subtitle:
-                          'Kunci ${AppConstants.appName} dengan PIN. Biometrik tetap punya PIN cadangan.',
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    if (settings.pinEnabled) ...[
-                      _SheetOption(
-                        title: 'Ubah PIN',
-                        onTap: () => _createOrChangePin(
-                          context,
-                          ref,
-                          requireCurrent: true,
-                        ),
-                      ),
-                      _SheetOption(
-                        title: 'Nonaktifkan PIN',
-                        destructive: true,
-                        onTap: () => _disablePin(context, ref),
-                      ),
-                    ] else
-                      _SheetOption(
-                        title: 'Buat PIN',
-                        onTap: () => _createOrChangePin(context, ref),
-                      ),
-                    SwitchListTile.adaptive(
-                      value: settings.biometricEnabled,
-                      onChanged: settings.pinEnabled
-                          ? (value) => _toggleBiometric(context, ref, value)
-                          : null,
-                      title: const Text('Buka dengan biometrik'),
-                      subtitle: const Text('Opsional, PIN tetap bisa dipakai.'),
-                    ),
-                    ListTile(
-                      onTap: settings.pinEnabled
-                          ? () => _showAutoLockSheet(context, ref, settings)
-                          : null,
-                      title: const Text('Kunci otomatis'),
-                      subtitle: Text(_autoLockLabel(settings.autoLockMinutes)),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                    ),
-                  ],
-                ),
-                loading: () => const Center(child: Text('Memuat keamanan')),
-                error: (_, _) =>
-                    const Center(child: Text('Keamanan belum bisa dimuat')),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Future<void> _createOrChangePin(
-    BuildContext context,
-    WidgetRef ref, {
-    bool requireCurrent = false,
-  }) async {
-    final result = await showDialog<_PinSetupResult>(
-      context: context,
-      builder: (context) => _PinSetupDialog(requireCurrent: requireCurrent),
-    );
-    if (result == null) return;
-
-    final repository = ref.read(securityRepositoryProvider);
-    if (requireCurrent) {
-      final ok = await repository.verifyPin(result.currentPin ?? '');
-      if (!context.mounted) return;
-      if (!ok) {
-        TopToast.show(context, 'PIN tidak sesuai.', type: TopToastType.warning);
-        return;
-      }
-    }
-
-    try {
-      await repository.savePin(result.newPin);
-      if (!context.mounted) return;
-      ref.invalidate(securitySettingsProvider);
-      Navigator.pop(context);
-      TopToast.show(
-        context,
-        requireCurrent ? 'PIN berhasil diperbarui.' : 'PIN berhasil dibuat.',
-        type: TopToastType.success,
-      );
-    } on ArgumentError catch (error) {
-      if (!context.mounted) return;
-      TopToast.show(
-        context,
-        error.message.toString(),
-        type: TopToastType.warning,
-      );
-    }
-  }
-
-  Future<void> _disablePin(BuildContext context, WidgetRef ref) async {
-    final pin = await showDialog<String>(
-      context: context,
-      builder: (context) => const _PinVerifyDialog(),
-    );
-    if (pin == null) return;
-    final repository = ref.read(securityRepositoryProvider);
-    final ok = await repository.verifyPin(pin);
-    if (!context.mounted) return;
-    if (!ok) {
-      TopToast.show(context, 'PIN tidak sesuai.', type: TopToastType.warning);
-      return;
-    }
-    await repository.disablePin();
-    if (!context.mounted) return;
-    ref.invalidate(securitySettingsProvider);
-    Navigator.pop(context);
-    TopToast.show(context, 'PIN dinonaktifkan.', type: TopToastType.success);
-  }
-
-  Future<void> _toggleBiometric(
-    BuildContext context,
-    WidgetRef ref,
-    bool value,
-  ) async {
-    final repository = ref.read(securityRepositoryProvider);
-    try {
-      await repository.setBiometricEnabled(value);
-      if (!context.mounted) return;
-      ref.invalidate(securitySettingsProvider);
-      TopToast.show(
-        context,
-        value ? 'Biometrik diaktifkan.' : 'Biometrik dinonaktifkan.',
-        type: TopToastType.success,
-      );
-    } on ArgumentError catch (error) {
-      if (!context.mounted) return;
-      TopToast.show(
-        context,
-        error.message.toString(),
-        type: TopToastType.warning,
-      );
-    }
-  }
-
-  void _showAutoLockSheet(BuildContext context, WidgetRef ref, settings) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.screen),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final value in const [0, 1, 5, 15])
-                _SheetOption(
-                  title: _autoLockLabel(value),
-                  selected: settings.autoLockMinutes == value,
-                  onTap: () async {
-                    final repository = ref.read(securityRepositoryProvider);
-                    await repository.setAutoLockMinutes(value);
-                    if (!context.mounted) return;
-                    ref.invalidate(securitySettingsProvider);
-                    Navigator.pop(context);
-                  },
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   void _showBackupSheet(BuildContext context, WidgetRef ref) {
     showModalBottomSheet<void>(
       context: context,
@@ -500,7 +286,7 @@ class SettingsPage extends ConsumerWidget {
               const _SheetHeader(
                 title: 'Data & Cadangan',
                 subtitle:
-                    'Simpan salinan data agar mudah dipulihkan saat ganti HP.',
+                    'Simpan salinan data akun agar mudah dipulihkan kapan saja.',
               ),
               const SizedBox(height: AppSpacing.lg),
               const _BackupSecurityNotice(),
@@ -508,8 +294,7 @@ class SettingsPage extends ConsumerWidget {
               _SheetOption(
                 icon: Icons.ios_share_rounded,
                 title: 'Cadangkan Data',
-                subtitle:
-                    'Simpan salinan data agar bisa dipulihkan saat ganti HP.',
+                subtitle: 'Unduh file cadangan JSON untuk disimpan secara lokal.',
                 onTap: () => _runBackupAction(
                   sheetContext,
                   () => ref.read(backupRepositoryProvider).exportJson(),
@@ -601,12 +386,9 @@ class SettingsPage extends ConsumerWidget {
     );
     if (confirmed != true) return;
     final backupRepository = ref.read(backupRepositoryProvider);
-    final securityRepository = ref.read(securityRepositoryProvider);
     try {
       await backupRepository.resetData();
-      if (!kIsWeb) await securityRepository.disablePin();
       if (!context.mounted) return;
-      ref.invalidate(securitySettingsProvider);
       TopToast.show(
         context,
         'Data berhasil direset.',
@@ -628,14 +410,6 @@ class SettingsPage extends ConsumerWidget {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (context) => const _CategoryManagerSheet(),
-    );
-  }
-
-  void _showUpdateSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => const AppUpdateSheet(),
     );
   }
 
@@ -724,9 +498,7 @@ class SettingsPage extends ConsumerWidget {
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
-                          kIsWeb
-                              ? 'Catatan keuangan pribadi dengan akun Google.'
-                              : 'Aplikasi pencatat keuangan pribadi online.',
+                          'Catatan keuangan pribadi dengan akun Google.',
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                       ],
@@ -745,9 +517,7 @@ class SettingsPage extends ConsumerWidget {
                   ),
                 ),
                 child: Text(
-                  kIsWeb
-                      ? '$versionLabel\nData keuangan disimpan di Google Firebase sesuai akun. Cache browser mengikuti pilihan perangkat pribadi. Tanpa iklan dan analytics.'
-                      : '$versionLabel\nData keuangan disinkronkan melalui Google Firebase sesuai akun. Cache disimpan di perangkat. Tanpa iklan dan analytics.',
+                  '$versionLabel\nData keuangan disimpan di Google Firebase sesuai akun. Cache browser mengikuti pilihan perangkat pribadi. Tanpa iklan dan analytics.',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ),
@@ -969,170 +739,6 @@ class _SheetOption extends StatelessWidget {
       ),
     );
   }
-}
-
-class _PinSetupDialog extends StatefulWidget {
-  const _PinSetupDialog({required this.requireCurrent});
-
-  final bool requireCurrent;
-
-  @override
-  State<_PinSetupDialog> createState() => _PinSetupDialogState();
-}
-
-class _PinSetupDialogState extends State<_PinSetupDialog> {
-  final _currentController = TextEditingController();
-  final _newController = TextEditingController();
-  final _confirmController = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _currentController.dispose();
-    _newController.dispose();
-    _confirmController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.requireCurrent ? 'Ubah PIN' : 'Buat PIN'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (widget.requireCurrent) ...[
-            _PinTextField(
-              controller: _currentController,
-              label: 'PIN lama',
-              hint: 'Masukkan PIN lama',
-            ),
-            const SizedBox(height: AppSpacing.lg),
-          ],
-          _PinTextField(
-            controller: _newController,
-            label: 'PIN baru',
-            hint: '4 sampai 6 angka',
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          _PinTextField(
-            controller: _confirmController,
-            label: 'Konfirmasi PIN',
-            hint: 'Ulangi PIN baru',
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              _error!,
-              style: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(color: AppColors.dangerRed),
-            ),
-          ],
-        ],
-      ),
-      actions: [
-        AppFormActions(
-          secondaryLabel: 'Batal',
-          primaryLabel: 'Simpan',
-          onSecondaryPressed: () => Navigator.pop(context),
-          onPrimaryPressed: _submit,
-        ),
-      ],
-    );
-  }
-
-  void _submit() {
-    final pin = _newController.text.trim();
-    final confirm = _confirmController.text.trim();
-    if (pin != confirm) {
-      setState(() => _error = 'PIN tidak sama.');
-      return;
-    }
-    Navigator.pop(
-      context,
-      _PinSetupResult(
-        currentPin: widget.requireCurrent
-            ? _currentController.text.trim()
-            : null,
-        newPin: pin,
-      ),
-    );
-  }
-}
-
-class _PinVerifyDialog extends StatefulWidget {
-  const _PinVerifyDialog();
-
-  @override
-  State<_PinVerifyDialog> createState() => _PinVerifyDialogState();
-}
-
-class _PinVerifyDialogState extends State<_PinVerifyDialog> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Nonaktifkan PIN'),
-      content: _PinTextField(
-        controller: _controller,
-        label: 'PIN',
-        hint: 'Masukkan PIN saat ini',
-      ),
-      actions: [
-        AppFormActions(
-          secondaryLabel: 'Batal',
-          primaryLabel: 'Lanjut',
-          onSecondaryPressed: () => Navigator.pop(context),
-          onPrimaryPressed: () =>
-              Navigator.pop(context, _controller.text.trim()),
-        ),
-      ],
-    );
-  }
-}
-
-class _PinTextField extends StatelessWidget {
-  const _PinTextField({
-    required this.controller,
-    required this.label,
-    required this.hint,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final String hint;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      obscureText: true,
-      keyboardType: TextInputType.number,
-      maxLength: 6,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        counterText: '',
-        helperText: 'PIN hanya tersimpan aman di perangkat ini.',
-      ),
-    );
-  }
-}
-
-class _PinSetupResult {
-  const _PinSetupResult({required this.currentPin, required this.newPin});
-
-  final String? currentPin;
-  final String newPin;
 }
 
 class _ResetDialog extends StatefulWidget {
@@ -1634,20 +1240,5 @@ String _themeLabel(String value) {
       return 'Gelap';
     default:
       return 'Ikuti perangkat';
-  }
-}
-
-String _autoLockLabel(int value) {
-  switch (value) {
-    case 0:
-      return 'Langsung';
-    case 1:
-      return '1 menit';
-    case 5:
-      return '5 menit';
-    case 15:
-      return '15 menit';
-    default:
-      return '$value menit';
   }
 }

@@ -1,75 +1,25 @@
-# DompetKu: Integrasi Akun Android dan Web
+# DompetKu: Konfigurasi Firebase Web
 
-Target pengembangan Android dan web adalah satu aplikasi keuangan dengan login
-Google, Firebase UID, dataset Firestore, dan aturan keuangan yang sama. Gunakan
-layanan Firebase pada paket Spark tanpa mengaktifkan billing otomatis, Firebase
-Analytics, Cloud Functions, atau Cloud Storage. Hosting web tetap Vercel.
+DompetKu dikembangkan sebagai aplikasi web (PWA) dengan login Google, Firebase
+UID, dan dataset Firestore per akun. Gunakan layanan Firebase pada paket Spark
+tanpa mengaktifkan billing otomatis, Firebase Analytics, Cloud Functions, atau
+Cloud Storage. Hosting web tetap Vercel.
 
-## Status implementasi
+## Kontrak akun dan sinkronisasi
 
-Android dan web memakai gerbang akun dan `CloudFinanceStore` yang sama. Android
-memakai plugin resmi `google_sign_in` untuk mendapatkan ID token, kemudian
-Firebase Authentication membuka sesi dengan UID yang sama seperti web.
-Bootstrap menyiapkan penyimpanan sesi dan Firebase sebelum repository akun dibuat.
-
-Data Drift perangkat lama tetap dipertahankan dan ditawarkan untuk migrasi setelah
-cadangan tersimpan serta akun tujuan dikonfirmasi. Jika akun Android sudah berisi
-data, penggantian membutuhkan konfirmasi tambahan. Logout menunggu penulisan,
-membatalkan pengingat, lalu membersihkan cache akun. Perubahan tertunda Android
-disimpan per akun untuk pemulihan; penyimpanan perangkat bukan enkripsi database penuh.
-
-Implementasi dan build lokal tidak menggantikan verifikasi login Google nyata,
-migrasi, pergantian akun, dan pengiriman notifikasi pada perangkat sebelum publikasi.
-
-## Kontrak integrasi bersama
-
-- Login Google harus selesai sebelum repository akun dibuat pada kedua platform.
+- Login Google harus selesai sebelum repository akun dibuat.
 - UID yang sama membuka dataset Firestore yang sama; UID berbeda tidak boleh
   saling membaca data, cache, antrean perubahan, atau state layar.
 - Gunakan `FinanceStore`, repository, perhitungan saldo, dan aturan transfer yang
-  sama. Pertahankan satu listener bersama per koleksi akun.
+  konsisten. Pertahankan satu listener bersama per koleksi akun.
 - Tampilkan data cache, perubahan tertunda, berhasil tersinkron, dan gagal dengan
   jelas. Pemulihan koneksi dan percobaan ulang tidak boleh menggandakan transaksi.
 - Logout menunggu sinkronisasi; pembuangan perubahan memerlukan cadangan dan
   konfirmasi eksplisit. Pergantian akun membuang state dan listener akun lama.
-- Migrasi data perangkat lama harus menampilkan akun tujuan, menyimpan cadangan,
+- Migrasi data browser lama harus menampilkan akun tujuan, menyimpan cadangan,
   dan menunggu tindakan eksplisit pengguna. Dataset aktif tidak diganti sebelum
   staging berhasil sepenuhnya.
 - Uji dengan Firebase emulators dan akun uji, bukan data keuangan produksi.
-
-## Konfigurasi dan build Android
-
-Aplikasi Firebase Android terdaftar pada proyek `dompetku-web-f8e4e` dengan
-application ID `com.sheva.dompetku` dan Firebase app ID
-`1:837744778374:android:64e958087a88fe169c0507`. Sertifikat debug dan rilis yang
-tersedia di checkout saat implementasi telah didaftarkan. Daftarkan SHA1/SHA256
-kembali bila kunci build berubah; jangan mengganti application ID atau kunci rilis.
-
-Isi tiga nilai berikut hanya dalam `.env.local`, mengikuti `.env.example`:
-
-- `FIREBASE_ANDROID_API_KEY`: API key klien Android dari konfigurasi Firebase.
-- `FIREBASE_ANDROID_APP_ID`: Firebase app ID Android di atas.
-- `GOOGLE_SERVER_CLIENT_ID`: OAuth client ID bertipe Web dari proyek yang sama.
-
-Firebase diinisialisasi secara eksplisit di Dart, sehingga konfigurasi ini tidak
-memerlukan `google-services.json` atau plugin Gradle Google Services. Jangan
-menulis API key ke source. Nilai klien tetap berada dalam APK hasil build;
-otorisasi data bergantung pada Firebase Auth dan Security Rules.
-
-```powershell
-flutter run -d <android-device-id> --dart-define-from-file=.env.local
-flutter build apk --debug --dart-define-from-file=.env.local
-.\scripts\build-apk.ps1
-```
-
-Script rilis memerlukan konfigurasi Firebase dan kunci rilis lokal. APK debug hanya
-untuk pengujian. Jangan aktifkan `DEBUG` pada shell Gradle karena wrapper dapat
-mencetak argumen build yang berisi nilai klien.
-
-Untuk emulator Android, mode debug mendukung `FIREBASE_EMULATORS=true` dan
-`FIREBASE_EMULATOR_HOST` (default `10.0.2.2`; browser memakai `127.0.0.1`). Gunakan
-Auth/Firestore Emulator dan akun uji. Login Google nyata tetap membutuhkan
-konfigurasi OAuth serta pengujian perangkat; jangan gunakan data keuangan produksi.
 
 ## Setup Firebase web yang tersedia
 
@@ -116,7 +66,7 @@ menghapusnya dari riwayat commit lama.
 - Penyimpanan sesi disiapkan sebelum tombol Google aktif dan setiap pilihan
   perangkat pribadi berubah. Popup dipanggil langsung dari ketukan pengguna,
   tanpa menunggu operasi penyimpanan yang dapat membuat Safari/iOS atau PWA
-  Android memblokirnya. Jika persiapan gagal, login tetap dinonaktifkan sampai
+  mobile memblokirnya. Jika persiapan gagal, login tetap dinonaktifkan sampai
   pengguna berhasil mencoba lagi.
 - Setelah login, aplikasi kembali ke `/`. Header COOP/COEP di halaman ini
   mempertahankan akses database Drift lama, termasuk OPFS, untuk migrasi.
@@ -153,8 +103,7 @@ users/{uid}/datasets/{activeDataset}/settings/1
 ```
 
 ID baru adalah integer acak yang aman untuk JavaScript. Nilai Rupiah selalu
-integer. Satu listener per koleksi dibagikan ke semua repository. Perhitungan
-saldo dan transfer menggunakan logika yang sama dengan Android.
+integer. Satu listener per koleksi dibagikan ke semua repository.
 
 Restore/reset membutuhkan internet. Data diunggah ke dataset baru dalam batch
 maksimal 400 dokumen. Pointer akun beralih secara atomik setelah semua batch
@@ -192,10 +141,9 @@ resource CanvasKit 404 dan selector path tes bertingkat. Kondisi ini tidak berar
 tes lulus; periksa konsol browser dan ulangi integrasi pada runner yang berfungsi.
 Tes unit/widget dan tes rules emulator tetap merupakan pemeriksaan terpisah.
 
-Emulator membutuhkan Java 21 atau lebih baru yang didukung Firebase CLI. Pada
-Windows, JBR Android Studio dapat dipakai melalui `JAVA_HOME`. Chrome diperlukan
-untuk tes browser. Semua tes integrasi memakai proyek `demo-dompetku` dan akun
-sementara emulator, tidak menyentuh data produksi.
+Emulator membutuhkan Java 21 atau lebih baru yang didukung Firebase CLI. Chrome
+diperlukan untuk tes browser. Semua tes integrasi memakai proyek `demo-dompetku`
+dan akun sementara emulator, tidak menyentuh data produksi.
 
 Untuk menjalankan aplikasi dengan emulator, mulai Auth/Firestore Emulator,
 lalu `flutter run -d chrome --dart-define=FIREBASE_EMULATORS=true`. Flag tersebut
@@ -260,7 +208,7 @@ Referensi: [Flutter setup](https://firebase.google.com/docs/flutter/setup),
 ## Jadwal tagihan dan target tabungan
 
 Deploy `firestore.rules` yang menyertakan koleksi `recurring_bills` dan
-`savings_goals` sebelum merilis integrasi kedua platform dengan fitur ini. Rules versi lama
+`savings_goals` sebelum merilis klien web dengan fitur ini. Rules versi lama
 menolak akses koleksi baru. Gunakan pengujian emulator di atas terlebih dahulu.
 
 Kedua koleksi tetap berada di dataset UID pemilik dengan satu listener bersama
@@ -314,33 +262,5 @@ nominal, atau kredensial Google. Preferensi dan penanda pengiriman per akun mema
 hash, tanpa menyalin data tagihan. Perangkat pribadi menyimpan penanda di penyimpanan
 lokal browser; pilihan perangkat bersama memakai sesi browser. Penanda mencegah
 pengingat tagihan/periode/hari yang sama dikirim berulang; menghapus penyimpanan
-browser dapat menghapus penanda ini. Notifikasi ditutup saat pengingat dinonaktifkan
-atau sesi akun berakhir. Ketukan notifikasi membuka halaman Tagihan hanya untuk
-akun yang sesuai. Bagian ini menjelaskan pengingat web/PWA yang sudah ada;
-pengingat native mengikuti kemampuan Android dan perlu diverifikasi tersendiri.
-
-## Pengingat native Android
-
-Pengingat bersifat opsional dan memakai sakelar yang sama di Pengaturan serta
-halaman Tagihan. Android 13+ meminta `POST_NOTIFICATIONS` hanya setelah pengguna
-memilih aktif. `RECEIVE_BOOT_COMPLETED` memulihkan jadwal setelah reboot; akses
-status jaringan mengikuti SDK Firebase. Tidak ada izin alarm presisi, akses file
-luas, layanan foreground, push server, atau backend tambahan.
-
-Jadwal berasal dari snapshot akun yang selesai tersinkron. Setiap tagihan aktif
-hanya menyumbang periode berikutnya yang belum dibayar, dengan pengingat H-1 dan
-hari H sekitar pukul 09.00 waktu perangkat. Alarm memakai `setAndAllowWhileIdle`
-yang tidak presisi: Android dan penghematan baterai dapat menunda pengiriman.
-Jadwal dipulihkan setelah reboot, pembaruan paket, atau perubahan zona waktu.
-
-Hanya hash akun/periode, tanggal, dan jumlah tagihan yang masuk ke penjadwal.
-Notifikasi tidak menyebut nama tagihan, nominal, atau kredensial. Pembayaran,
-lewati periode, jeda, penggantian dataset, penonaktifan, dan logout memperbarui atau
-membatalkan alarm. Ketukan membuka halaman Tagihan untuk akun yang sesuai dan
-seluruh Navigator tetap dilindungi app lock.
-
-Alarm dapat berjalan ketika aplikasi ditutup berdasarkan jadwal tersinkron terakhir.
-Perubahan dari perangkat lain saat proses Android tidak berjalan baru diterapkan
-ketika aplikasi dibuka dan tersinkron kembali. Tidak ada sinkronisasi latar belakang
-terpisah. Force stop dan pembatasan baterai vendor dapat menghentikan pengingat;
-buka kembali aplikasi untuk memulihkan jadwal.
+browser dapat menghapus penanda ini. Notifikasi ditutup saat pengingat dinonaktifkan atau sesi akun berakhir.
+Ketukan notifikasi membuka halaman Tagihan hanya untuk akun yang sesuai.

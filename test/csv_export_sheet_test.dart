@@ -14,7 +14,6 @@ import 'package:dompet_sheva/data/local/database/app_database.dart';
 import 'package:dompet_sheva/data/repositories/app_models.dart';
 import 'package:dompet_sheva/data/repositories/backup_repository.dart';
 import 'package:dompet_sheva/data/repositories/bootstrap_repository.dart';
-import 'package:dompet_sheva/data/repositories/security_repository.dart';
 import 'package:dompet_sheva/features/settings/settings_page.dart';
 import 'package:dompet_sheva/features/transactions/transactions_page.dart';
 import 'package:dompet_sheva/shared/widgets/top_toast.dart';
@@ -208,14 +207,6 @@ void main() {
               backupRepositoryProvider.overrideWithValue(backupRepo),
               currentAccountProvider.overrideWithValue(null),
               appSettingsProvider.overrideWith((ref) => Stream.value(null)),
-              securitySettingsProvider.overrideWith(
-                (ref) async => const SecuritySettings(
-                  pinEnabled: false,
-                  biometricEnabled: false,
-                  autoLockMinutes: 1,
-                  pinLength: 6,
-                ),
-              ),
               packageInfoProvider.overrideWith(
                 (ref) async => PackageInfo(
                   appName: 'DompetKu',

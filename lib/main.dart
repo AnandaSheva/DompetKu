@@ -1,25 +1,25 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'app/app.dart';
-import 'firebase_options.dart';
-import 'features/auth/firebase_startup_error.dart';
 import 'data/auth/browser_session.dart';
+import 'features/auth/firebase_startup_error.dart';
+import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (kIsWeb || defaultTargetPlatform == TargetPlatform.android) {
+  if (kIsWeb) {
     const useEmulators =
         kDebugMode && bool.fromEnvironment('FIREBASE_EMULATORS');
     const emulatorHost = String.fromEnvironment(
       'FIREBASE_EMULATOR_HOST',
-      defaultValue: kIsWeb ? '127.0.0.1' : '10.0.2.2',
+      defaultValue: '127.0.0.1',
     );
     try {
       await initializeSessionStorage();
@@ -27,9 +27,7 @@ Future<void> main() async {
         options: useEmulators
             ? const FirebaseOptions(
                 apiKey: 'demo-api-key',
-                appId: kIsWeb
-                    ? '1:123456789:web:dompetku'
-                    : '1:123456789:android:dompetku',
+                appId: '1:123456789:web:dompetku',
                 messagingSenderId: '123456789',
                 projectId: 'demo-dompetku',
               )

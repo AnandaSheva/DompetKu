@@ -10,12 +10,10 @@ import 'package:dompet_sheva/app/providers/planning_providers.dart';
 import 'package:dompet_sheva/app/theme/app_theme.dart';
 import 'package:dompet_sheva/data/local/database/app_database.dart';
 import 'package:dompet_sheva/data/repositories/app_models.dart';
-import 'package:dompet_sheva/data/repositories/security_repository.dart';
 import 'package:dompet_sheva/features/dashboard/dashboard_page.dart';
 import 'package:dompet_sheva/features/analytics/analytics_page.dart';
 import 'package:dompet_sheva/features/settings/settings_page.dart';
 import 'package:dompet_sheva/features/wallets/wallets_page.dart';
-import 'package:dompet_sheva/features/security/app_lock_gate.dart';
 import 'package:dompet_sheva/shared/widgets/premium_bottom_nav.dart';
 
 void main() {
@@ -84,32 +82,9 @@ void main() {
     expect(find.text('Ringkasan periode'), findsOneWidget);
     expect(find.text('Riwayat terbaru'), findsOneWidget);
   });
-
-  testWidgets(
-    'native app lock covers the Navigator including notification routes',
-    (tester) async {
-      await tester.pumpWidget(_withOverrides(const FinanceApp(), locked: true));
-      await tester.pumpAndSettle();
-      final navigator = find.byType(Navigator).first;
-      expect(
-        find.ancestor(of: navigator, matching: find.byType(AppLockGate)),
-        findsOneWidget,
-      );
-      tester
-          .state<NavigatorState>(navigator)
-          .push(
-            MaterialPageRoute<void>(
-              builder: (_) =>
-                  const Scaffold(body: Text('Halaman dari notifikasi')),
-            ),
-          );
-      await tester.pumpAndSettle();
-      expect(find.text('Masukkan PIN untuk membuka DompetKu'), findsOneWidget);
-    },
-  );
 }
 
-Widget _withOverrides(Widget child, {bool locked = false}) {
+Widget _withOverrides(Widget child) {
   final now = DateTime(2026, 7, 2, 9);
   final settings = AppSettingEntry(
     id: 1,
@@ -157,14 +132,6 @@ Widget _withOverrides(Widget child, {bool locked = false}) {
       categoriesProvider.overrideWith((ref) => Stream.value([])),
       recurringBillsProvider.overrideWith((ref) => Stream.value([])),
       savingsGoalsProvider.overrideWith((ref) => Stream.value([])),
-      securitySettingsProvider.overrideWith(
-        (ref) async => SecuritySettings(
-          pinEnabled: locked,
-          biometricEnabled: false,
-          autoLockMinutes: 1,
-          pinLength: 6,
-        ),
-      ),
     ],
     child: child,
   );

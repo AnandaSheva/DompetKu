@@ -11,7 +11,6 @@ import '../features/auth/cloud_sync_banner.dart';
 import '../features/auth/legacy_migration_gate.dart';
 import '../data/auth/browser_session.dart';
 import 'providers/auth_providers.dart';
-import '../features/security/app_lock_gate.dart';
 import '../shared/layouts/main_shell.dart';
 import '../shared/widgets/loading_state.dart';
 import 'providers/app_providers.dart';
@@ -55,28 +54,26 @@ class FinanceApp extends ConsumerWidget {
       builder: (context, child) {
         final brightness = Theme.of(context).colorScheme.brightness;
         final isDark = brightness == Brightness.dark;
-        return AppLockGate(
-          child: AnnotatedRegion<SystemUiOverlayStyle>(
-            value: SystemUiOverlayStyle(
-              statusBarColor: Colors.transparent,
-              systemNavigationBarColor: Colors.transparent,
-              systemNavigationBarDividerColor: Colors.transparent,
-              statusBarIconBrightness: isDark
-                  ? Brightness.light
-                  : Brightness.dark,
-              systemNavigationBarIconBrightness: isDark
-                  ? Brightness.light
-                  : Brightness.dark,
-            ),
-            child: status == null
-                ? child ?? const SizedBox.shrink()
-                : Column(
-                    children: [
-                      CloudSyncBanner(status: status),
-                      Expanded(child: child ?? const SizedBox.shrink()),
-                    ],
-                  ),
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: Colors.transparent,
+            systemNavigationBarDividerColor: Colors.transparent,
+            statusBarIconBrightness: isDark
+                ? Brightness.light
+                : Brightness.dark,
+            systemNavigationBarIconBrightness: isDark
+                ? Brightness.light
+                : Brightness.dark,
           ),
+          child: status == null
+              ? child ?? const SizedBox.shrink()
+              : Column(
+                  children: [
+                    CloudSyncBanner(status: status),
+                    Expanded(child: child ?? const SizedBox.shrink()),
+                  ],
+                ),
         );
       },
       home: const _AppGate(),
